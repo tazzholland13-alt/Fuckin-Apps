@@ -272,12 +272,12 @@ class Board(c: Context, private val host: Host) : View(c) {
             for (i in 0..1) { line.color = alpha(if (dark) 0x103842 else 0x001016, (if (i == 0) .17f else .08f) * e); val o = dp(.6f + i * 1.3f); box.set(-o * .4f, o * .3f, w + o * .4f, h + o); c.drawRoundRect(box, rr + o * .4f, rr + o * .4f, line) }
         }
         box.set(0f, 0f, w, h); fill.shader = null
-        fill.color = alpha(if (dark) 0xE4EFF0 else 0x08222A, (if (dark) .10f else .02f) + tint); c.drawRoundRect(box, rr, rr, fill)
+        fill.color = alpha(if (dark) 0xE4EFF0 else 0x08222A, (if (dark) .14f else .02f) + tint); c.drawRoundRect(box, rr, rr, fill)
         if (e > 0) {
             val a = min(.3f, dp(8) / h); val z = max(.72f, 1 - dp(6) / h)
             fun wh(f: Float) = alpha(0xFFFFFF, f * e)
             fill.color = Color.WHITE
-            fill.shader = if (dark) LinearGradient(0f, 0f, 0f, h, intArrayOf(wh(.85f), wh(.42f), wh(.16f), wh(.22f), wh(.5f)), floatArrayOf(0f, a, .46f, z, 1f), Shader.TileMode.CLAMP)
+            fill.shader = if (dark) LinearGradient(0f, 0f, 0f, h, intArrayOf(wh(.55f), wh(.24f), wh(.08f), wh(.10f), wh(.32f)), floatArrayOf(0f, a, .46f, z, 1f), Shader.TileMode.CLAMP)
             else LinearGradient(0f, 0f, 0f, h, intArrayOf(wh(.40f), wh(.14f), wh(.02f), wh(.03f), wh(.24f)), floatArrayOf(0f, a, .46f, z, 1f), Shader.TileMode.CLAMP)
             c.drawRoundRect(box, rr, rr, fill); fill.shader = null
             val s = dp(1.15f); line.strokeWidth = s; line.color = Color.WHITE; box.inset(s / 2, s / 2)

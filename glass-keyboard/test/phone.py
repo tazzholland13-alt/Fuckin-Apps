@@ -67,13 +67,21 @@ def check(name, ok, got=""):
     if not ok: bad.append(name)
 
 
+def fresh(name=None):
+    """Opens the setup screen and taps its text box. A new phone can take a moment to let go of its first keyboard."""
+    for n in range(5):
+        sh("am force-stop com.taz.glasskeys; logcat -c"); sh("ime enable com.taz.glasskeys/.GlassService; ime set com.taz.glasskeys/.GlassService"); time.sleep(2)
+        sh("am start -W -n com.taz.glasskeys/.SetupActivity"); time.sleep(4)
+        if name: shot(name)
+        _, at = text()
+        if at: tap(*at); time.sleep(3)
+        if geo()[0] != "NONE": return
+        print("retry", n, sh("settings get secure default_input_method").strip(), re.findall(r"mCurMethodId=\S+|mCurId=\S+|mSelectedMethodId=\S+", sh("dumpsys input_method"))[:3], flush=True)
+
+
 def run(tag, size):
-    sh(f"wm size {size}; wm density 420"); time.sleep(4); sh("am force-stop com.taz.glasskeys"); sh("logcat -c")
-    for _ in range(20):
-        sh("ime enable com.taz.glasskeys/.GlassService; ime set com.taz.glasskeys/.GlassService"); time.sleep(1.5)
-        if "taz" in sh("settings get secure default_input_method"): break
-    sh("am start -W -n com.taz.glasskeys/.SetupActivity"); time.sleep(4); shot(f"{tag}-0-setup")
-    _, at = text(); tap(*at); time.sleep(2.5); print(tag, geo(), flush=True); check(tag + " small buttons on tap", geo()[0] == "PANEL", geo()[0]); shot(f"{tag}-1-buttons")
+    sh(f"wm size {size}; wm density 420"); time.sleep(5); fresh(f"{tag}-0-setup")
+    print(tag, geo(), flush=True); check(tag + " small buttons on tap", geo()[0] == "PANEL", geo()[0]); shot(f"{tag}-1-buttons")
     tap(*small(1)); time.sleep(1.5); check(tag + " full keyboard", geo()[0] == "FULL"); shot(f"{tag}-2-full")
     for c in "teh": tap(*key(c)); time.sleep(.25)
     tap(*key(" ")); time.sleep(.5); check(tag + " typing and autocorrect", text()[0] == "The ", text()[0])
@@ -91,8 +99,7 @@ def run(tag, size):
 
 try:
     run("cover", "968x2376"); run("main", "1856x2160")
-    sh("cmd uimode night yes"); time.sleep(3); sh("am start -W -n com.taz.glasskeys/.SetupActivity"); time.sleep(3)
-    sh("input keyevent BACK"); time.sleep(1); _, at = text(); tap(*at); time.sleep(2.5); shot("night-1-buttons"); tap(*small(1)); time.sleep(1.5); swipe("thanks", "night-2-swipe"); tap(*ctl(1)); time.sleep(1.5); swipe("glass", "night-3-one")
+    sh("cmd uimode night yes"); time.sleep(3); fresh(); shot("night-1-buttons"); tap(*small(1)); time.sleep(1.5); swipe("thanks", "night-2-swipe"); tap(*ctl(1)); time.sleep(1.5); swipe("glass", "night-3-one")
     for mode in ("yes", "no"):
         sh(f"cmd uimode night {mode}; am start -W -a android.settings.APP_SEARCH_SETTINGS"); time.sleep(6); print("search", mode, geo()); shot(f"settings-search-{mode}-1")
         if geo()[0] == "PANEL": tap(*small(1)); time.sleep(1.5); swipe("display", f"settings-search-{mode}-2")
