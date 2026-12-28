@@ -144,7 +144,7 @@ class Sheet(c: Context, private val act: Actions) : LinearLayout(c) {
         for (h in hits) {
             val words = k.column().apply {
                 setPadding(0, k.dp(9), k.dp(6), k.dp(9)); addView(k.label(h.text, 16f).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
-                addView(k.label(DateUtils.getRelativeTimeSpanString(h.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(), 13f, false, .75f).apply { setPadding(0, k.dp(3), 0, 0) })
+                addView(k.label(if (System.currentTimeMillis() - h.at < 60_000) "Just now" else DateUtils.getRelativeTimeSpanString(h.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(), 13f, false, .75f).apply { setPadding(0, k.dp(3), 0, 0) })
                 background = k.press(0, 12f); setOnClickListener { store.full(h.id)?.let { act.paste(it) } }
             }
             val row = k.row().apply {

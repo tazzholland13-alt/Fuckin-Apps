@@ -69,7 +69,9 @@ def check(name, ok, got=""):
 
 def run(tag, size):
     sh(f"wm size {size}; wm density 420"); time.sleep(4); sh("am force-stop com.taz.glasskeys"); sh("logcat -c")
-    sh("ime enable com.taz.glasskeys/.GlassService; ime set com.taz.glasskeys/.GlassService"); time.sleep(1)
+    for _ in range(20):
+        sh("ime enable com.taz.glasskeys/.GlassService; ime set com.taz.glasskeys/.GlassService"); time.sleep(1.5)
+        if "taz" in sh("settings get secure default_input_method"): break
     sh("am start -W -n com.taz.glasskeys/.SetupActivity"); time.sleep(4); shot(f"{tag}-0-setup")
     _, at = text(); tap(*at); time.sleep(2.5); print(tag, geo(), flush=True); check(tag + " small buttons on tap", geo()[0] == "PANEL", geo()[0]); shot(f"{tag}-1-buttons")
     tap(*small(1)); time.sleep(1.5); check(tag + " full keyboard", geo()[0] == "FULL"); shot(f"{tag}-2-full")
@@ -89,7 +91,12 @@ def run(tag, size):
 
 try:
     run("cover", "968x2376"); run("main", "1856x2160")
-    sh("cmd uimode night yes"); time.sleep(2); sh("am start -a android.settings.SETTINGS"); time.sleep(4); shot("other-app-behind")
+    sh("cmd uimode night yes"); time.sleep(3); sh("am start -W -n com.taz.glasskeys/.SetupActivity"); time.sleep(3)
+    sh("input keyevent BACK"); time.sleep(1); _, at = text(); tap(*at); time.sleep(2.5); shot("night-1-buttons"); tap(*small(1)); time.sleep(1.5); swipe("thanks", "night-2-swipe"); tap(*ctl(1)); time.sleep(1.5); swipe("glass", "night-3-one")
+    for mode in ("yes", "no"):
+        sh(f"cmd uimode night {mode}; am start -W -a android.settings.APP_SEARCH_SETTINGS"); time.sleep(6); print("search", mode, geo()); shot(f"settings-search-{mode}-1")
+        if geo()[0] == "PANEL": tap(*small(1)); time.sleep(1.5); swipe("display", f"settings-search-{mode}-2")
+        sh("input keyevent HOME"); time.sleep(1)
 except Exception as e:
     bad.append(f"stopped: {e!r}"); print("STOPPED", repr(e)); shot("stopped")
 log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True, errors="replace").stdout

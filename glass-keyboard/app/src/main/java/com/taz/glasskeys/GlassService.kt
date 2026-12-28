@@ -6,8 +6,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.Region
+import android.graphics.drawable.ColorDrawable
 import android.icu.text.BreakIterator
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
@@ -63,7 +66,7 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     override fun onCreateInputView(): View {
         val b = Board(this, this); val s = Sheet(this, this).apply { visibility = View.GONE }
         b.words = words; b.learnedSet = learned; board = b; sheet = s; local = null
-        window.window?.apply { setBackgroundDrawable(null); isNavigationBarContrastEnforced = false }
+        window.window?.apply { setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); setFormat(PixelFormat.TRANSLUCENT); isNavigationBarContrastEnforced = false }
         root = object : FrameLayout(this) {
             // Asks for all the height on offer, so the buttons can sit anywhere on the screen.
             override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, if (MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED) h else MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(h), MeasureSpec.EXACTLY))
