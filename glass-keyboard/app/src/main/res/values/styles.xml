@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Setup" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/petrol</item>
+        <item name="android:colorAccent">#FFFFB48A</item>
+    </style>
+    <color name="petrol">#FF0F3A43</color>
+</resources>

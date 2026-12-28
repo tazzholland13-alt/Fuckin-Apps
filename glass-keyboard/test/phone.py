@@ -1,0 +1,99 @@
+"""Drives the real keyboard on a virtual phone and saves screenshots. Run by GitHub on every change."""
+import os, re, subprocess, sys, time
+
+OUT = "shots"; os.makedirs(OUT, exist_ok=True); bad = []
+
+
+def sh(c, **k):
+    return subprocess.run(["adb", "shell", c], capture_output=True, text=True, timeout=90, **k).stdout
+
+
+def shot(n):
+    with open(f"{OUT}/{n}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+
+
+def geo():
+    l = [x for x in sh("logcat -d -s GlassKeys:D").splitlines() if "GlassKeys:" in x]
+    p = l[-1].split("GlassKeys:")[1].split() if l else ["NONE"] + ["0"] * 7
+    return p[0], *[float(x) for x in p[1:]]
+
+
+def tap(x, y):
+    sh(f"input tap {int(x)} {int(y)}")
+
+
+def text():
+    sh("uiautomator dump /sdcard/u.xml >/dev/null 2>&1"); x = sh("cat /sdcard/u.xml")
+    m = re.search(r'<node[^>]*class="android.widget.EditText"[^>]*>', x)
+    if not m: return None, None
+    t = re.search(r' text="([^"]*)"', m[0])[1]; b = [int(v) for v in re.findall(r"\d+", re.search(r'bounds="([^"]*)"', m[0])[1])]
+    return t, ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+
+
+D = 2.625
+ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+
+
+def key(c):
+    _, x, y, w, h, *_ = geo(); cs = min(max(w * .115, 26 * D), 36 * D); top = cs + 8 * D; kw = w / 10; kh = (h - top) / 4
+    sp = {" ": (5, 3.5), "back": (9.25, 2.5), "sym": (.75, 3.5), ".": (8, 3.5), "enter": (9.25, 3.5)}
+    if c in sp: u, v = sp[c]
+    else:
+        j = next(i for i, r in enumerate(ROWS) if c in r); u, v = ROWS[j].index(c) + [.5, 1, 2][j], j + .5
+    return x + u * kw, y + top + v * kh
+
+
+def ctl(i):
+    _, x, y, w, h, *_ = geo(); cs = min(max(w * .115, 26 * D), 36 * D)
+    return x + w - cs / 2 - i * (cs + 6 * D) - 4, y + cs / 2
+
+
+def small(i, n=4):
+    _, x, y, w, h, *_ = geo(); return x + w / 2, y + h * (i + .5) / n
+
+
+def swipe(word, name=None):
+    p = [key(c) for c in word]; q = [p[0]]
+    for a, b in zip(p, p[1:]): q += [(a[0] + (b[0] - a[0]) * k / 3, a[1] + (b[1] - a[1]) * k / 3) for k in (1, 2, 3)]
+    c = [f"input motionevent DOWN {q[0][0]:.0f} {q[0][1]:.0f}"] + [f"input motionevent MOVE {x:.0f} {y:.0f}" for x, y in q[1:]]
+    sh(";".join(c))
+    if name: shot(name)
+    sh(f"input motionevent UP {q[-1][0]:.0f} {q[-1][1]:.0f}"); time.sleep(.6)
+
+
+def check(name, ok, got=""):
+    print(("PASS " if ok else "FAIL ") + name, got, flush=True)
+    if not ok: bad.append(name)
+
+
+def run(tag, size):
+    sh(f"wm size {size}; wm density 420"); time.sleep(4); sh("am force-stop com.taz.glasskeys"); sh("logcat -c")
+    sh("ime enable com.taz.glasskeys/.GlassService; ime set com.taz.glasskeys/.GlassService"); time.sleep(1)
+    sh("am start -W -n com.taz.glasskeys/.SetupActivity"); time.sleep(4); shot(f"{tag}-0-setup")
+    _, at = text(); tap(*at); time.sleep(2.5); print(tag, geo(), flush=True); check(tag + " small buttons on tap", geo()[0] == "PANEL", geo()[0]); shot(f"{tag}-1-buttons")
+    tap(*small(1)); time.sleep(1.5); check(tag + " full keyboard", geo()[0] == "FULL"); shot(f"{tag}-2-full")
+    for c in "teh": tap(*key(c)); time.sleep(.25)
+    tap(*key(" ")); time.sleep(.5); check(tag + " typing and autocorrect", text()[0] == "The ", text()[0])
+    swipe("keyboard", f"{tag}-3-swipe"); t = text()[0]; check(tag + " swipe a word", t == "The keyboard", t)
+    tap(*ctl(1)); time.sleep(1.5); check(tag + " one-handed", geo()[0] == "ONE"); shot(f"{tag}-4-one")
+    swipe("works"); t = text()[0]; check(tag + " one-handed swipe", t == "The keyboard works", t)
+    tap(*ctl(1)); time.sleep(1.2); check(tag + " back to two hands", geo()[0] == "FULL")
+    b = geo(); sh(f"input swipe {b[1] + 4:.0f} {b[2] - 6:.0f} {b[1] + 4:.0f} {b[2] - 6 - 160:.0f} 500") ; time.sleep(1.2); a = geo(); check(tag + " resize from an unmarked corner", a[4] > b[4] + 80, f"{b[4]} to {a[4]}"); shot(f"{tag}-5-taller")
+    sh("input keycombination 113 29"); time.sleep(.4); sh("input keycombination 113 31"); time.sleep(.7); shot(f"{tag}-6-copied")
+    tap(*ctl(3)); time.sleep(1.5); shot(f"{tag}-7-clips"); x = sh("uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; cat /sdcard/w.xml"); check(tag + " copy saved to Clips", x.count("The keyboard works") >= 2, x.count("The keyboard works"))
+    tap(*ctl(3)); time.sleep(.8); tap(*ctl(0)); time.sleep(1.2); check(tag + " back to small buttons", geo()[0] == "PANEL")
+    tap(*small(3)); time.sleep(1.5); shot(f"{tag}-8-settings"); tap(*ctl(0)); time.sleep(1.2)
+    b = geo(); sh(f"input swipe {b[1] + b[3] / 2:.0f} {b[2] + b[4] * .4:.0f} {b[1] + b[3] / 2 + 160:.0f} {b[2] + b[4] * .4:.0f} 400"); time.sleep(1.2); check(tag + " flick away", geo()[0] == "NUB", geo()[0]); shot(f"{tag}-9-tucked")
+
+
+try:
+    run("cover", "968x2376"); run("main", "1856x2160")
+    sh("cmd uimode night yes"); time.sleep(2); sh("am start -a android.settings.SETTINGS"); time.sleep(4); shot("other-app-behind")
+except Exception as e:
+    bad.append(f"stopped: {e!r}"); print("STOPPED", repr(e)); shot("stopped")
+log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True, errors="replace").stdout
+crash = [l for l in log.splitlines() if "AndroidRuntime" in l and " E " in l]
+if crash: bad.append("crash"); print("\n".join(crash[:60]))
+open(f"{OUT}/result.txt", "w").write("\n".join(["FAILED: " + ", ".join(bad) if bad else "All checks passed"] + crash[:80]))
+sys.exit(1 if bad else 0)
