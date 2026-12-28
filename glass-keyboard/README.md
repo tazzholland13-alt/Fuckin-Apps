@@ -10,10 +10,10 @@ An Android keyboard made of separate clear glass buttons with nothing behind the
 
 ## Install
 
-Open **Releases** on your phone, download the newest `.apk`, install it, then open Glass Keyboard and follow the three steps.
+On your phone, open **[GlassKeyboard.apk](https://github.com/tazzholland13-alt/Fuckin-Apps/raw/glass-keyboard-download/GlassKeyboard.apk)**, install it, then open Glass Keyboard and follow the three steps. The same link always has the newest version, and installing it over the old one keeps your clips.
 
 ## How it's built
 
-Plain Kotlin with no libraries. Every push to `main` builds the app, runs it on a virtual phone at both Fold screen sizes (`test/phone.py`), and publishes a release if every check passes. Screenshots from the last run are on the `glass-keyboard-previews` branch.
+Plain Kotlin with no libraries. Every push to `main` builds the app, runs it on a virtual phone at both Fold screen sizes (`test/phone.py`). Screenshots from the last run are on the `glass-keyboard-previews` branch.
 
-Releases are signed with a key kept in the `GLASS_KEYBOARD_KEY` secret. Font: Onest, under the SIL Open Font License. Word list: from wordfreq, CC BY-SA 4.0.
+The download is signed separately, with a key that isn't in this repo. If the key is ever added as a `GLASS_KEYBOARD_KEY` secret, GitHub signs and publishes releases by itself. Font: Onest, under the SIL Open Font License. Word list: from wordfreq, CC BY-SA 4.0.

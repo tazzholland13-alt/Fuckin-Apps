@@ -36,6 +36,8 @@ jobs:
       - name: Build the app
         run: mkdir -p shots && set -o pipefail && gradle :app:assembleRelease --stacktrace 2>&1 | tee shots/build.txt
       - run: cp app/build/outputs/apk/release/app-release.apk GlassKeyboard-$VERSION.apk
+      - name: Keep the build with the screenshots
+        run: cp GlassKeyboard-$VERSION.apk shots/test-build.apk && cp "$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)lib/apksigner.jar" shots/
       - name: Let the virtual phone run at full speed
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
