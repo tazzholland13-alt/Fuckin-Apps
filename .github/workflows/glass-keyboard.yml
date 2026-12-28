@@ -53,6 +53,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          ram-size: 4096M
+          cores: 4
           disable-animations: false
           working-directory: glass-keyboard
           script: adb install -r GlassKeyboard-$VERSION.apk && python3 test/phone.py 2>&1 | tee shots/phone.txt && grep -q 'All checks passed' shots/result.txt
@@ -60,6 +62,7 @@ jobs:
         if: always()
         run: |
           mkdir -p shots && cd shots && date > when.txt && if [ -f build.txt ]; then tail -c 60000 build.txt > b && mv b build.txt; fi
+          [ -f android.txt ] && tail -c 900000 android.txt > a && mv a android.txt; (sudo dmesg | grep -i 'qemu\|oom\|killed' | tail -20) > machine.txt || true
           git init -q -b glass-keyboard-previews && git add . && git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Screenshots of $VERSION"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" glass-keyboard-previews
       - name: Stop here if the phone test failed

@@ -70,7 +70,9 @@ def up():
 
 def check(name, ok, got=""):
     print(("PASS " if ok else "FAIL ") + name, got, flush=True)
-    if not ok: bad.append(name)
+    if not ok:
+        bad.append(name); d = subprocess.run("adb devices; pgrep -af qemu | cut -c1-80", shell=True, capture_output=True, text=True).stdout
+        if "\tdevice" not in d or "qemu" not in d: raise SystemError("the virtual phone itself died: " + d)
 
 
 def fresh(name=None):
@@ -105,6 +107,7 @@ def run(tag, size):
     b = geo(); sh(f"input swipe {b[1] + b[3] / 2:.0f} {b[2] + b[4] * .4:.0f} {b[1] + b[3] / 2 + 160:.0f} {b[2] + b[4] * .4:.0f} 400"); time.sleep(1.2); check(tag + " flick away", geo()[0] == "NUB", geo()[0]); shot(f"{tag}-9-tucked")
 
 
+watch = subprocess.Popen(['adb', 'logcat', '-v', 'time', '*:I'], stdout=open(f'{OUT}/android.txt', 'w'), stderr=subprocess.STDOUT)
 try:
     time.sleep(20)  # let the new phone finish setting itself up
     run("cover", "968x2376"); run("main", "1856x2160")
@@ -135,9 +138,9 @@ try:
         tap(300, 900); time.sleep(1.5); check(f"leaves on a tap elsewhere in another app, night {mode}", not up()); tap(*at); time.sleep(2)
         if geo()[0] == "PANEL": tap(*small(1)); time.sleep(1.5); swipe("display", f"settings-search-{mode}-2")
 except Exception as e:
-    bad.append(f"stopped: {e!r}"); print("STOPPED", repr(e)); shot("stopped")
-log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True, errors="replace").stdout
-crash = [l for l in log.splitlines() if "AndroidRuntime" in l and " E " in l]
+    bad.append(f"stopped: {e!r}"); print("STOPPED", repr(e), flush=True)
+watch.kill(); log = open(f"{OUT}/android.txt", errors="replace").read()
+crash = [l for l in log.splitlines() if "E/AndroidRuntime" in l]
 if crash: bad.append("crash"); print("\n".join(crash[:60]))
 open(f"{OUT}/result.txt", "w").write("\n".join(["FAILED: " + ", ".join(bad) if bad else "All checks passed"] + crash[:80]))
 sys.exit(1 if bad else 0)
