@@ -107,7 +107,7 @@ class Sheet(c: Context, private val act: Actions) : LinearLayout(c) {
 
     fun open(at: Int, dark: Boolean) {
         tab = at; k = if (dark) Kit(context, 0xFF0B2127.toInt(), -1) else Kit(context, -1, 0xFF0B2127.toInt())
-        background = GradientDrawable().apply { cornerRadius = k.dp(26).toFloat(); setColor(if (dark) 0xF5E8F1F2.toInt() else 0xF20A2831.toInt()); setStroke(k.dp(1), k.fade(.35f)) }
+        background = GradientDrawable().apply { cornerRadius = k.dp(26).toFloat(); setColor(if (dark) 0xFDE8F1F2.toInt() else 0xFC0A2831.toInt()); setStroke(k.dp(1), k.fade(.35f)) }
         find = ""; searching = null; act.typeInto(null)
         bar.removeAllViews(); bar.gravity = Gravity.CENTER_VERTICAL or if (Look.left) Gravity.START else Gravity.END; bar.setPadding(k.dp(10), k.dp(6), k.dp(8), k.dp(8))
         val seg = k.choice(listOf("Clips", "Emoji", "Settings"), tab) { open(it, dark) }; val x = k.icon(R.drawable.ic_x, "Close") { act.closeSheet() }

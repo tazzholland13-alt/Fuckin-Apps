@@ -68,7 +68,9 @@ class Board(c: Context, private val host: Host) : View(c) {
 
     private class Box(var x: Float = 0f, var y: Float = 0f, var w: Float = 1f, var h: Float = 1f)
     private val r = Box(); private val v = Box(); private val t = Box()
-    private var started = false
+    var started = false; private set
+    /** Set for a screen that is dark even when the phone is in light mode. */
+    var darkApp = false; set(v) { if (field != v) { field = v; relook() } }
     private var bottomPad = 0f
     private val sw get() = width.toFloat()
     private val sh get() = height - bottomPad
@@ -121,7 +123,7 @@ class Board(c: Context, private val host: Host) : View(c) {
     /** Picks up any change from Settings. */
     fun relook() {
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        dark = Look.ink == 2 || (Look.ink == 0 && !night)
+        dark = Look.ink == 2 || (Look.ink == 0 && !night && !darkApp)
         icons.clear()
         glows = Array(GLOWS) { i ->
             val q = Look.hueAt(i / (GLOWS - 1f)); val b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
@@ -183,6 +185,9 @@ class Board(c: Context, private val host: Host) : View(c) {
         host.regionChanged(); wake()
     }
 
+    /** Carries on in the same mode after the phone folds, unfolds or switches between light and dark. */
+    fun resume(m: Mode) { arrive(); if (m == Mode.VOICE) return; go(m); if (width > 0) place(home(m)) }
+
     fun leave() { started = false; cancelTouches(); if (mode == Mode.VOICE) host.voice(false); mode = Mode.PANEL; invalidate() }
 
     private fun place(b: Box) {
@@ -200,7 +205,7 @@ class Board(c: Context, private val host: Host) : View(c) {
         host.regionChanged(); wake()
     }
 
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { readInsets(); if (started) { place(home(mode)); suggest(); host.regionChanged() } }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { readInsets(); if (started) { if (typing) { build(); autoShift() }; place(home(mode)); suggest(); host.regionChanged() } }
     override fun onApplyWindowInsets(i: WindowInsets): WindowInsets { post { val b = bottomPad; readInsets(); if (b != bottomPad && started && width > 0) { place(home(mode)); host.regionChanged(); invalidate() } }; return i }
 
     /** Keeps clear of the navigation bar when this window reaches under it. */

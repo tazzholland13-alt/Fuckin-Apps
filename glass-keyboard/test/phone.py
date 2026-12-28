@@ -104,9 +104,18 @@ def run(tag, size):
 try:
     time.sleep(20)  # let the new phone finish setting itself up
     run("cover", "968x2376"); run("main", "1856x2160")
+    sh("pm grant com.taz.glasskeys android.permission.RECORD_AUDIO"); fresh(); tap(*small(1)); time.sleep(1.5); swipe("folding")
+    sh("wm size 968x2376"); time.sleep(5); g = geo(); shot("fold-1-folded"); check("keeps going when the phone folds", g[0] == "FULL" and 850 < g[3] < 968, g)
+    if g[0] == "FULL": swipe("works"); check("types after folding", (text()[0] or "").endswith("works"), text()[0])
+    sh("wm size 1856x2160"); time.sleep(5); g = geo(); shot("fold-2-unfolded"); check("keeps going when it unfolds", g[0] == "FULL" and 1700 < g[3] < 1856, g)
+    if g[0] == "FULL":
+        tap(*ctl(3)); time.sleep(1.5); m = re.search(r'text="Emoji"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', sh("uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; cat /sdcard/w.xml"))
+        if m: b = [int(v) for v in m.groups()]; tap((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); time.sleep(1.2)
+        shot("emoji"); sh("input keyevent BACK"); time.sleep(1); check("back closes the sheet, not the keyboard", geo()[0] == "FULL", geo()[0])
+        tap(*ctl(2)); time.sleep(1.2); v = geo()[0]; shot("voice"); check("voice opens small", v == "VOICE", v); time.sleep(3); shot("voice-later")
     sh("cmd uimode night yes"); time.sleep(3); fresh(); shot("night-1-buttons"); tap(*small(1)); time.sleep(1.5); swipe("thanks", "night-2-swipe"); tap(*ctl(1)); time.sleep(1.5); swipe("glass", "night-3-one")
     for mode in ("yes", "no"):
-        sh(f"cmd uimode night {mode}; am start -W -a android.settings.APP_SEARCH_SETTINGS"); time.sleep(6); print("search", mode, geo()); shot(f"settings-search-{mode}-1")
+        sh(f"cmd uimode night {mode}; am start -W -a android.settings.APP_SEARCH_SETTINGS"); time.sleep(6); print("search", mode, geo()); shot(f"settings-search-{mode}-1"); check(f"shows in another app, night {mode}", geo()[3] > 50, geo())
         if geo()[0] == "PANEL": tap(*small(1)); time.sleep(1.5); swipe("display", f"settings-search-{mode}-2")
         sh("input keyevent HOME"); time.sleep(1)
 except Exception as e:

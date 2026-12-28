@@ -35,6 +35,7 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     private var local: LocalText? = null
     private var back: Mode? = null
     private var shown = false
+    private var resume: Mode? = null
     private lateinit var store: ClipStore
     private lateinit var clipboard: ClipboardManager
     private val main = Handler(Looper.getMainLooper())
@@ -65,6 +66,7 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     @SuppressLint("InflateParams")
     override fun onCreateInputView(): View {
         val b = Board(this, this); val s = Sheet(this, this).apply { visibility = View.GONE }
+        resume = if (shown) board?.mode else null; board?.leave()
         b.words = words; b.learnedSet = learned; board = b; sheet = s; local = null
         window.window?.apply { setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); setFormat(PixelFormat.TRANSLUCENT); isNavigationBarContrastEnforced = false }
         root = object : FrameLayout(this) {
@@ -97,7 +99,9 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
         b.extraKey = when { text && kind in listOf(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) -> '@'; text && kind == InputType.TYPE_TEXT_VARIATION_URI -> '/'; else -> ',' }
         b.enterIcon = if (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) R.drawable.ic_enter else when (info.imeOptions and EditorInfo.IME_MASK_ACTION) {
             EditorInfo.IME_ACTION_SEND -> R.drawable.ic_send; EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_find; EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT -> R.drawable.ic_next; EditorInfo.IME_ACTION_DONE -> R.drawable.ic_done; else -> R.drawable.ic_enter }
-        if (!shown) { shown = true; b.freshField(numeric); b.arrive() } else if (!restarting) { closeSheet(); b.freshField(numeric) }
+        b.darkApp = info.privateImeOptions == "com.taz.glasskeys.dark"
+        val carry = resume; resume = null
+        if (!b.started) { b.freshField(numeric); if (shown && carry != null) b.resume(carry) else b.arrive(); shown = true } else if (!restarting) { closeSheet(); b.freshField(numeric) }
         keepCopy(false); regionChanged()
     }
 
@@ -127,7 +131,7 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     override fun openSheet(tab: Int) {
         val s = sheet ?: return; if (s.visibility == View.VISIBLE && s.tab == tab) { closeSheet(); return }
         val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        s.open(tab, Look.ink == 2 || Look.ink == 0 && !night); s.visibility = View.VISIBLE; regionChanged()
+        s.open(tab, Look.ink == 2 || Look.ink == 0 && !night && board?.darkApp != true); s.visibility = View.VISIBLE; regionChanged()
     }
 
     private fun placeSheet() {

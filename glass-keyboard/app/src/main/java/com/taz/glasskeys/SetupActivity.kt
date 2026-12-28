@@ -30,7 +30,7 @@ class SetupActivity : Activity() {
         col.addView(k.label("Glass Keyboard", 34f, true)); steps = k.column(); col.addView(steps, k.size(-1, -2))
         col.addView(EditText(this).apply {
             hint = "Try it here"; textSize = 18f; setTextColor(-1); setHintTextColor(k.fade(.7f)); background = k.pill(0xFF06181E.toInt(), 22f); setPadding(k.dp(20), k.dp(16), k.dp(20), k.dp(16)); minLines = 2; gravity = Gravity.TOP; id = View.generateViewId()
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; contentDescription = "Try it here"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; contentDescription = "Try it here"; privateImeOptions = "com.taz.glasskeys.dark"
         }, k.size(-1, -2).apply { topMargin = k.dp(18); bottomMargin = k.dp(26) })
         col.addView(k.label("Settings", 22f, true)); settings = k.column(); col.addView(settings, k.size(-1, -2)); fill()
         val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; addView(LinearLayout(context).apply { gravity = Gravity.CENTER_HORIZONTAL; addView(col, k.size(minOf(resources.displayMetrics.widthPixels, k.dp(560)), -2)) }) }
