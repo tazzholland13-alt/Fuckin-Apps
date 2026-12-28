@@ -24,7 +24,9 @@ def tap(x, y):
 
 
 def text():
-    sh("uiautomator dump /sdcard/u.xml >/dev/null 2>&1"); x = sh("cat /sdcard/u.xml")
+    for _ in range(3):
+        sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1"); x = sh("cat /sdcard/u.xml")
+        if "EditText" in x: break
     m = re.search(r'<node[^>]*class="android.widget.EditText"[^>]*>', x)
     if not m: return None, None
     t = re.search(r' text="([^"]*)"', m[0])[1]; b = [int(v) for v in re.findall(r"\d+", re.search(r'bounds="([^"]*)"', m[0])[1])]
@@ -70,8 +72,10 @@ def check(name, ok, got=""):
 def fresh(name=None):
     """Opens the setup screen and taps its text box. A new phone can take a moment to let go of its first keyboard."""
     for n in range(5):
-        sh("am force-stop com.taz.glasskeys; logcat -c"); sh("ime enable com.taz.glasskeys/.GlassService; ime set com.taz.glasskeys/.GlassService"); time.sleep(2)
-        sh("am start -W -n com.taz.glasskeys/.SetupActivity"); time.sleep(4)
+        # Never force-stop the app here: that kills the keyboard and Android goes back to its own.
+        sh("input keyevent HOME; logcat -c"); time.sleep(1)
+        sh("ime enable com.taz.glasskeys/.GlassService; ime set com.taz.glasskeys/.GlassService"); time.sleep(3)
+        sh("am start -W --activity-clear-task -n com.taz.glasskeys/.SetupActivity"); time.sleep(4)
         if name: shot(name)
         _, at = text()
         if at: tap(*at); time.sleep(3)
@@ -98,6 +102,7 @@ def run(tag, size):
 
 
 try:
+    time.sleep(20)  # let the new phone finish setting itself up
     run("cover", "968x2376"); run("main", "1856x2160")
     sh("cmd uimode night yes"); time.sleep(3); fresh(); shot("night-1-buttons"); tap(*small(1)); time.sleep(1.5); swipe("thanks", "night-2-swipe"); tap(*ctl(1)); time.sleep(1.5); swipe("glass", "night-3-one")
     for mode in ("yes", "no"):
