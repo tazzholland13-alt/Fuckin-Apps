@@ -22,21 +22,26 @@ class SetupActivity : Activity() {
     private lateinit var k: Kit
     private lateinit var steps: LinearLayout
     private lateinit var settings: LinearLayout
+    private lateinit var page: LinearLayout
     private val imm get() = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Look.init(this); k = Kit(this, -1, 0xFF0B2127.toInt())
-        val col = k.column().apply { setPadding(k.dp(22), k.dp(26), k.dp(22), k.dp(40)) }
+        val col = k.column().also { page = it }.apply { setPadding(k.dp(22), k.dp(26), k.dp(22), k.dp(40)) }
         col.addView(k.label("Glass Keyboard", 34f, true)); steps = k.column(); col.addView(steps, k.size(-1, -2))
         col.addView(EditText(this).apply {
             hint = "Try it here"; textSize = 18f; setTextColor(-1); setHintTextColor(k.fade(.7f)); background = k.pill(0xFF06181E.toInt(), 22f); setPadding(k.dp(20), k.dp(16), k.dp(20), k.dp(16)); minLines = 2; gravity = Gravity.TOP; id = View.generateViewId()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; contentDescription = "Try it here"; privateImeOptions = "com.taz.glasskeys.dark"
         }, k.size(-1, -2).apply { topMargin = k.dp(18); bottomMargin = k.dp(26) })
         col.addView(k.label("Settings", 22f, true)); settings = k.column(); col.addView(settings, k.size(-1, -2)); fill()
-        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; addView(LinearLayout(context).apply { gravity = Gravity.CENTER_HORIZONTAL; addView(col, k.size(minOf(resources.displayMetrics.widthPixels, k.dp(560)), -2)) }) }
+        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; addView(LinearLayout(context).apply { gravity = Gravity.CENTER_HORIZONTAL; addView(col, k.size(wide(), -2)) }) }
         scroll.setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsets.CONSUMED }
         setContentView(scroll); if (intent.getBooleanExtra("mic", false)) askMic()
     }
+
+    private fun wide() = minOf(resources.displayMetrics.widthPixels, k.dp(560))
+    /** Folding keeps this screen, its text box and the keyboard as they were. */
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); page.layoutParams = page.layoutParams.apply { width = wide() } }
 
     private fun fill() { settings.removeAllViews(); settings.addView(SettingsPane.build(k, { }, { fill() })) }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.getBooleanExtra("mic", false)) askMic() }
