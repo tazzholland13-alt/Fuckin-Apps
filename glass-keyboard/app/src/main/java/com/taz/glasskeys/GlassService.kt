@@ -39,7 +39,7 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     private var local: LocalText? = null
     private var back: Mode? = null
     private var shown = false
-    private var resume: Mode? = null
+    private var resume: Mode? = null; private var resumeAt = 0L; private var resumeIn: String? = null
     private var waiting = false; private var leaving = false
     private var tapAt = 0L; private var turnedAwayAt = 0L
     private val goNow = Runnable { leaving = false; if (waiting) turnedAwayAt = SystemClock.uptimeMillis(); requestHideSelf(0) }
@@ -107,7 +107,7 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     @SuppressLint("InflateParams")
     override fun onCreateInputView(): View {
         val b = Board(this, this); val s = Sheet(this, this).apply { visibility = View.GONE }
-        resume = if (shown) board?.mode else null; board?.leave()
+        resume = if (shown) board?.mode else null; resumeAt = SystemClock.uptimeMillis(); resumeIn = currentInputEditorInfo?.packageName; board?.leave()
         b.words = words; b.learnedSet = learned; board = b; sheet = s; local = null
         window.window?.apply { setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); setFormat(PixelFormat.TRANSLUCENT); isNavigationBarContrastEnforced = false }
         root = object : FrameLayout(this) {
@@ -144,8 +144,9 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
         b.enterIcon = if (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) R.drawable.ic_enter else when (info.imeOptions and EditorInfo.IME_MASK_ACTION) {
             EditorInfo.IME_ACTION_SEND -> R.drawable.ic_send; EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_find; EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT -> R.drawable.ic_next; EditorInfo.IME_ACTION_DONE -> R.drawable.ic_done; else -> R.drawable.ic_enter }
         b.darkApp = info.privateImeOptions == "com.taz.glasskeys.dark"
-        val carry = resume; resume = null
-        if (!b.started) { b.freshField(numeric); if (shown && carry != null) b.resume(carry) else if (byHand(info)) { waiting = false; shown = true; b.arrive() } else { waiting = true; main.postDelayed(goNow, 300) } } else if (!restarting) { closeSheet(); b.freshField(numeric) }
+        // Carry on only if this is the same app moments after a fold, not whatever opens next.
+        val carry = resume?.takeIf { SystemClock.uptimeMillis() - resumeAt < 3000 && info.packageName == resumeIn }; resume = null
+        if (!b.started) { b.freshField(numeric); if (shown && carry != null) b.resume(carry) else if (byHand(info)) { waiting = false; shown = true; b.arrive() } else { shown = false; waiting = true; main.postDelayed(goNow, 300) } } else if (!restarting) { closeSheet(); b.freshField(numeric) }
         keepCopy(false); regionChanged()
     }
 
