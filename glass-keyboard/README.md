@@ -14,6 +14,6 @@ On your phone, open **[GlassKeyboard.apk](https://github.com/tazzholland13-alt/F
 
 ## How it's built
 
-Plain Kotlin with no libraries. Every push to `main` builds the app, runs it on a virtual phone at both Fold screen sizes (`test/phone.py`). Screenshots from the last run are on the `glass-keyboard-previews` branch.
+Plain Kotlin with no libraries. Every push to `main` builds the app and runs it on a virtual phone at both Fold screen sizes (`test/phone.py`). Screenshots from the last run are on the `glass-keyboard-previews` branch.
 
 The download is signed separately, with a key that isn't in this repo. If the key is ever added as a `GLASS_KEYBOARD_KEY` secret, GitHub signs and publishes releases by itself. Font: Onest, under the SIL Open Font License. Word list: from wordfreq, CC BY-SA 4.0.
