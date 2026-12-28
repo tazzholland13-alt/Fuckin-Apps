@@ -1,0 +1,42 @@
+cover ('PANEL', 826.25, 1483.5, 120.75, 546.0, 0.0, 968.0, 2135.0)
+PASS cover small buttons on tap PANEL
+PASS cover full keyboard 
+PASS cover typing and autocorrect The 
+PASS cover swipe a word The keyboard
+PASS cover one-handed 
+PASS cover one-handed swipe The keyboard works
+PASS cover back to two hands 
+PASS cover resize from an unmarked corner 656.25 to 812.73047
+PASS cover copy saved to Clips 2
+PASS cover back to small buttons 
+PASS cover flick away NUB
+main ('PANEL', 1714.25, 1267.5, 120.75, 546.0, 0.0, 1856.0, 1919.0)
+PASS main small buttons on tap PANEL
+PASS main full keyboard 
+PASS main typing and autocorrect The 
+PASS main swipe a word The keyboard
+PASS main one-handed 
+PASS main one-handed swipe The keyboard works
+PASS main back to two hands 
+PASS main resize from an unmarked corner 687.75 to 827.9092
+PASS main copy saved to Clips 2
+PASS main back to small buttons 
+PASS main flick away NUB
+PASS keeps going when the phone folds (True, ('FULL', 10.5, 1426.7695, 947.0, 812.73047, 0.0, 968.0, 2135.0))
+PASS types after folding Folding works
+PASS keeps going when it unfolds (True, ('FULL', 10.5, 1195.5908, 1835.0, 827.9092, 0.0, 1856.0, 1919.0))
+PASS back closes the sheet, not the keyboard (True, 'FULL')
+PASS voice opens small VOICE
+PASS tap shows the buttons (True, 'PANEL')
+PASS tap elsewhere sends them away 
+PASS tapping the box again brings them back (True, 'PANEL')
+PASS tapping the box twice keeps them 
+PASS full keyboard survives a tap elsewhere (True, 'FULL')
+PASS full keyboard survives a tap in the box (True, 'FULL')
+PASS keyboard leaves when focus leaves the text box 
+PASS stays away when an app opens its own text box, night yes (False, 'NONE')
+PASS shows on a tap in another app, night yes (True, ('PANEL', 1714.25, 1267.5, 120.75, 546.0, 0.0, 1856.0, 1919.0))
+PASS leaves on a tap elsewhere in another app, night yes 
+PASS stays away when an app opens its own text box, night no (False, 'NONE')
+PASS shows on a tap in another app, night no (True, ('PANEL', 1714.25, 1267.5, 120.75, 546.0, 0.0, 1856.0, 1919.0))
+PASS leaves on a tap elsewhere in another app, night no 
