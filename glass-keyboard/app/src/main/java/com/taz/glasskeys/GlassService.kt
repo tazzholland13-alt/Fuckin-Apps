@@ -13,13 +13,16 @@ import android.graphics.Region
 import android.graphics.drawable.ColorDrawable
 import android.icu.text.BreakIterator
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.Window
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import kotlin.concurrent.thread
@@ -36,6 +39,9 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     private var back: Mode? = null
     private var shown = false
     private var resume: Mode? = null
+    private var waiting = false; private var leaving = false
+    private val goNow = Runnable { leaving = false; requestHideSelf(0) }
+    private val goSoon = Runnable { leave() }
     private lateinit var store: ClipStore
     private lateinit var clipboard: ClipboardManager
     private val main = Handler(Looper.getMainLooper())
@@ -60,7 +66,33 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     override fun onDestroy() { clipboard.removePrimaryClipChangedListener(onCopy); voice.stop(); super.onDestroy() }
 
     // ---------- the window: full height and clear, with touches passing through everywhere but the buttons ----------
-    override fun onConfigureWindow(win: Window, isFullscreen: Boolean, isCandidatesOnly: Boolean) { win.setLayout(MATCH_PARENT, MATCH_PARENT) }
+    override fun onConfigureWindow(win: Window, isFullscreen: Boolean, isCandidatesOnly: Boolean) {
+        win.setLayout(MATCH_PARENT, MATCH_PARENT); win.addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+        // Android says only that a touch landed elsewhere, not where, so stay() cancels this if it was the text box itself.
+        win.decorView.setOnTouchListener { _, e ->
+            val b = board
+            if (e.actionMasked == MotionEvent.ACTION_OUTSIDE && Look.tapOnly && b != null && b.started && (b.mode == Mode.PANEL || b.mode == Mode.NUB)) { stay(); main.postDelayed(goSoon, 450) }
+            false
+        }
+    }
+
+    // ---------- coming and going ----------
+    private fun leave() { leaving = true; board?.slideOut(); main.postDelayed(goNow, 170) }
+
+    /** The text box is still in use, so don't leave. */
+    private fun stay() { main.removeCallbacks(goSoon); main.removeCallbacks(goNow); if (leaving) { leaving = false; board?.let { it.go(it.mode) } } }
+
+    /** A finger or pen touched the text box: the only thing that brings the buttons up. */
+    private fun tapped() { stay(); if (waiting) { waiting = false; shown = true; board?.arrive(); regionChanged() } }
+
+    /** True unless Android says for certain that an app opened this text box by itself. */
+    private fun byHand(i: EditorInfo) = !Look.tapOnly || Build.VERSION.SDK_INT < 34 || i.initialToolType != MotionEvent.TOOL_TYPE_UNKNOWN
+
+    override fun onUpdateEditorToolType(toolType: Int) { super.onUpdateEditorToolType(toolType); if (toolType != MotionEvent.TOOL_TYPE_UNKNOWN) tapped() }
+    @Deprecated("Older text boxes still report taps this way")
+    override fun onViewClicked(focusChanged: Boolean) { tapped() }
+    override fun onShowInputRequested(flags: Int, configChange: Boolean): Boolean { if (!waiting) stay(); return super.onShowInputRequested(flags, configChange) }
+
     override fun onEvaluateFullscreenMode() = false
 
     @SuppressLint("InflateParams")
@@ -82,7 +114,7 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
         val at = IntArray(2); r.getLocationInWindow(at)
         val y = b.contentTop()?.let { min(full, at[1] + it) } ?: full
         o.contentTopInsets = y; o.visibleTopInsets = y; o.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
-        val a = Rect(); b.touchArea(a); a.offset(at[0], at[1]); o.touchableRegion.set(a)
+        val a = Rect(); if (b.started) { b.touchArea(a); a.offset(at[0], at[1]) }; o.touchableRegion.set(a)
         sheet?.takeIf { it.visibility == View.VISIBLE }?.let { s -> val p = s.layoutParams as FrameLayout.LayoutParams; val q = Rect(p.leftMargin, p.topMargin, p.leftMargin + p.width, p.topMargin + p.height); q.offset(at[0], at[1]); o.touchableRegion.op(q, Region.Op.UNION) }
     }
 
@@ -91,6 +123,9 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     // ---------- starting and stopping ----------
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting); val b = board ?: return
+        // Focus moved to something that isn't a text box. The short wait covers apps that drop focus for a moment.
+        if (Look.tapOnly && b.started && !restarting && info.inputType == InputType.TYPE_NULL) { stay(); main.postDelayed(goSoon, 180); return }
+        stay()
         val type = info.inputType; val cls = type and InputType.TYPE_MASK_CLASS; val kind = type and InputType.TYPE_MASK_VARIATION
         val text = cls == InputType.TYPE_CLASS_TEXT
         val secret = text && kind in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD) || cls == InputType.TYPE_CLASS_NUMBER && kind == InputType.TYPE_NUMBER_VARIATION_PASSWORD
@@ -101,13 +136,13 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
             EditorInfo.IME_ACTION_SEND -> R.drawable.ic_send; EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_find; EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT -> R.drawable.ic_next; EditorInfo.IME_ACTION_DONE -> R.drawable.ic_done; else -> R.drawable.ic_enter }
         b.darkApp = info.privateImeOptions == "com.taz.glasskeys.dark"
         val carry = resume; resume = null
-        if (!b.started) { b.freshField(numeric); if (shown && carry != null) b.resume(carry) else b.arrive(); shown = true } else if (!restarting) { closeSheet(); b.freshField(numeric) }
+        if (!b.started) { b.freshField(numeric); if (shown && carry != null) b.resume(carry) else if (byHand(info)) { waiting = false; shown = true; b.arrive() } else { waiting = true; main.postDelayed(goNow, 300) } } else if (!restarting) { closeSheet(); b.freshField(numeric) }
         keepCopy(false); regionChanged()
     }
 
     override fun onFinishInputView(finishing: Boolean) { super.onFinishInputView(finishing); voice.stop(); phraseLead = null }
-    override fun onWindowHidden() { super.onWindowHidden(); shown = false; hideSheet(); back = null; board?.leave() }
-    override fun onUpdateSelection(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int) { super.onUpdateSelection(a, b, c, d, e, f); if (local == null) board?.cursorMoved() }
+    override fun onWindowHidden() { super.onWindowHidden(); shown = false; waiting = false; leaving = false; main.removeCallbacks(goSoon); main.removeCallbacks(goNow); hideSheet(); back = null; board?.leave() }
+    override fun onUpdateSelection(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int) { super.onUpdateSelection(a, b, c, d, e, f); if (!waiting) stay(); if (local == null) board?.cursorMoved() }
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean { if (code == KeyEvent.KEYCODE_BACK && sheet?.visibility == View.VISIBLE) { closeSheet(); return true }; return super.onKeyDown(code, e) }
 
     // ---------- clips ----------

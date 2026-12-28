@@ -85,6 +85,7 @@ object SettingsPane {
         toggle("Number row", Look.numbers) { Look.numbers = it }
         toggle("Vibrate on tap", Look.buzz) { Look.buzz = it }
         toggle("Autocorrect", Look.correct) { Look.correct = it }
+        toggle("Only show when I tap", Look.tapOnly) { Look.tapOnly = it }
         toggle("Skip passwords in Clips", Look.skipSecret) { Look.skipSecret = it }
         col.addView(k.button("Reset look and sizes") { Look.reset(); reset() }, k.size(-1, k.dp(48)).apply { topMargin = k.dp(10) })
         return col

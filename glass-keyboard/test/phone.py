@@ -118,10 +118,21 @@ try:
         shot("emoji"); sh("input keyevent BACK"); time.sleep(1); check("back closes the sheet, not the keyboard", up() and geo()[0] == "FULL", (up(), geo()[0]))
         tap(*ctl(2)); time.sleep(1.2); v = geo()[0]; shot("voice"); check("voice opens small", v == "VOICE", v); time.sleep(3); shot("voice-later")
     sh("cmd uimode night yes"); time.sleep(3); fresh(); shot("night-1-buttons"); tap(*small(1)); time.sleep(1.5); swipe("thanks", "night-2-swipe"); tap(*ctl(1)); time.sleep(1.5); swipe("glass", "night-3-one")
+    # Only a tap on a text box brings the buttons up, and leaving the box sends them away.
+    fresh(); check("tap shows the buttons", up() and geo()[0] == "PANEL", (up(), geo()[0])); at = text()[1]
+    tap(300, 300); time.sleep(1.5); shot("away-1"); check("tap elsewhere sends them away", not up())
+    tap(*at); time.sleep(2); check("tapping the box again brings them back", up() and geo()[0] == "PANEL", (up(), geo()[0]))
+    tap(*at); time.sleep(1.5); check("tapping the box twice keeps them", up())
+    tap(*small(1)); time.sleep(1.5); swipe("hello"); tap(300, 300); time.sleep(1.5); check("full keyboard survives a tap elsewhere", up() and geo()[0] == "FULL", (up(), geo()[0]))
+    tap(at[0] - 200, at[1]); time.sleep(1.2); check("full keyboard survives a tap in the box", up() and geo()[0] == "FULL", (up(), geo()[0]))
+    for _ in range(4):
+        if up(): sh("input keyevent DPAD_DOWN"); time.sleep(1.2)
+    shot("away-2"); check("keyboard leaves when focus leaves the text box", not up())
     for mode in ("yes", "no"):
-        sh(f"cmd uimode night {mode}; am start -W -a android.settings.APP_SEARCH_SETTINGS"); time.sleep(6); print("search", mode, geo()); shot(f"settings-search-{mode}-1"); check(f"shows in another app, night {mode}", geo()[3] > 50, geo())
+        sh(f"input keyevent HOME; cmd uimode night {mode}"); time.sleep(2); sh("am force-stop com.android.settings.intelligence; logcat -c; am start -W -a android.settings.APP_SEARCH_SETTINGS"); time.sleep(5)
+        shot(f"settings-search-{mode}-0"); check(f"stays away when an app opens its own text box, night {mode}", not up() and geo()[0] == "NONE", (up(), geo()[0]))
+        _, at = text(); tap(*at); time.sleep(2.5); shot(f"settings-search-{mode}-1"); check(f"shows on a tap in another app, night {mode}", up() and geo()[0] == "PANEL" and geo()[3] > 50, (up(), geo()))
         if geo()[0] == "PANEL": tap(*small(1)); time.sleep(1.5); swipe("display", f"settings-search-{mode}-2")
-        sh("input keyevent HOME"); time.sleep(1)
 except Exception as e:
     bad.append(f"stopped: {e!r}"); print("STOPPED", repr(e)); shot("stopped")
 log = subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True, errors="replace").stdout

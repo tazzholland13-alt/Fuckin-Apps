@@ -32,6 +32,7 @@ object Look {
     var buzz: Boolean get() = flag("buzz", true); set(v) = put("buzz", v)
     var correct: Boolean get() = flag("correct", true); set(v) = put("correct", v)
     var skipSecret: Boolean get() = flag("skipSecret", true); set(v) = put("skipSecret", v)
+    var tapOnly: Boolean get() = flag("tapOnly", true); set(v) = put("tapOnly", v)
     var seen: Boolean get() = flag("seen", false); set(v) = put("seen", v)
 
     /** Width, height, gap from the side and gap from the bottom, in dp. */

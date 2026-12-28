@@ -188,6 +188,9 @@ class Board(c: Context, private val host: Host) : View(c) {
     /** Carries on in the same mode after the phone folds, unfolds or switches between light and dark. */
     fun resume(m: Mode) { arrive(); if (m == Mode.VOICE) return; go(m); if (width > 0) place(home(m)) }
 
+    /** Slides off the side, just before the window closes. */
+    fun slideOut() { if (width > 0) { t.x = if (Look.left) -r.w - dp(24) else sw + dp(24); wake() } }
+
     fun leave() { started = false; cancelTouches(); if (mode == Mode.VOICE) host.voice(false); mode = Mode.PANEL; invalidate() }
 
     private fun place(b: Box) {

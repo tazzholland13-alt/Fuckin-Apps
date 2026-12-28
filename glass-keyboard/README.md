@@ -2,7 +2,7 @@
 
 An Android keyboard made of separate clear glass buttons with nothing behind them, built to cover as little of the screen as possible.
 
-- Tapping a text box brings up four small buttons at the side: voice, full keyboard, one-handed, settings.
+- Tapping a text box brings up four small buttons at the side: voice, full keyboard, one-handed, settings. They stay away when an app opens a text box by itself, and leave when you do. They stay away when an app opens a text box by itself, and leave when you do.
 - Swipe typing with letters that light up around your finger, word suggestions and autocorrect.
 - Resize from any outer edge or corner. Drag the row above the letters to move it. Nothing is marked on screen.
 - Clips saves everything you copy, in a database on the phone, until you delete it. Passwords that Android marks as sensitive are skipped unless you turn that off.
