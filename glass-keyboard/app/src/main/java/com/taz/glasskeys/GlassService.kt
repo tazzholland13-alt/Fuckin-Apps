@@ -16,6 +16,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -40,7 +41,8 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     private var shown = false
     private var resume: Mode? = null
     private var waiting = false; private var leaving = false
-    private val goNow = Runnable { leaving = false; requestHideSelf(0) }
+    private var tapAt = 0L; private var turnedAwayAt = 0L
+    private val goNow = Runnable { leaving = false; if (waiting) turnedAwayAt = SystemClock.uptimeMillis(); requestHideSelf(0) }
     private val goSoon = Runnable { leave() }
     private lateinit var store: ClipStore
     private lateinit var clipboard: ClipboardManager
@@ -83,10 +85,17 @@ class GlassService : InputMethodService(), Host, Sheet.Actions {
     private fun stay() { main.removeCallbacks(goSoon); main.removeCallbacks(goNow); if (leaving) { leaving = false; board?.let { it.go(it.mode) } } }
 
     /** A finger or pen touched the text box: the only thing that brings the buttons up. */
-    private fun tapped() { stay(); if (waiting) { waiting = false; shown = true; board?.arrive(); regionChanged() } }
+    private fun tapped() { tapAt = SystemClock.uptimeMillis(); stay(); if (waiting) { waiting = false; shown = true; board?.arrive(); regionChanged() } }
 
     /** True unless Android says for certain that an app opened this text box by itself. */
-    private fun byHand(i: EditorInfo) = !Look.tapOnly || Build.VERSION.SDK_INT < 34 || i.initialToolType != MotionEvent.TOOL_TYPE_UNKNOWN
+    private fun byHand(i: EditorInfo): Boolean {
+        val now = SystemClock.uptimeMillis()
+        return !Look.tapOnly || Build.VERSION.SDK_INT < 34 || i.initialToolType != MotionEvent.TOOL_TYPE_UNKNOWN || now - tapAt < 1000 ||
+            // Safety net: if the same text box asks again after being turned away, someone is tapping it.
+            turnedAwayAt != 0L && now - turnedAwayAt > 700
+    }
+
+    override fun onStartInput(info: EditorInfo?, restarting: Boolean) { super.onStartInput(info, restarting); if (!restarting) turnedAwayAt = 0L }
 
     override fun onUpdateEditorToolType(toolType: Int) { super.onUpdateEditorToolType(toolType); if (toolType != MotionEvent.TOOL_TYPE_UNKNOWN) tapped() }
     @Deprecated("Older text boxes still report taps this way")

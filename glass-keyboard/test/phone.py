@@ -132,6 +132,7 @@ try:
         sh(f"input keyevent HOME; cmd uimode night {mode}"); time.sleep(2); sh("am force-stop com.android.settings.intelligence; logcat -c; am start -W -a android.settings.APP_SEARCH_SETTINGS"); time.sleep(5)
         shot(f"settings-search-{mode}-0"); check(f"stays away when an app opens its own text box, night {mode}", not up() and geo()[0] == "NONE", (up(), geo()[0]))
         _, at = text(); tap(*at); time.sleep(2.5); shot(f"settings-search-{mode}-1"); check(f"shows on a tap in another app, night {mode}", up() and geo()[0] == "PANEL" and geo()[3] > 50, (up(), geo()))
+        tap(300, 900); time.sleep(1.5); check(f"leaves on a tap elsewhere in another app, night {mode}", not up()); tap(*at); time.sleep(2)
         if geo()[0] == "PANEL": tap(*small(1)); time.sleep(1.5); swipe("display", f"settings-search-{mode}-2")
 except Exception as e:
     bad.append(f"stopped: {e!r}"); print("STOPPED", repr(e)); shot("stopped")

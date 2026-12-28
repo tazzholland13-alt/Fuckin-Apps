@@ -172,7 +172,7 @@ class Board(c: Context, private val host: Host) : View(c) {
     }
 
     /** Where the buttons are on the real screen, for the automatic test. Never logs anything typed. */
-    fun report() { val at = IntArray(2); getLocationOnScreen(at); android.util.Log.d("GlassKeys", "$mode ${t.x + at[0]} ${t.y + at[1]} ${t.w} ${t.h} $bottomPad $width $height") }
+    fun report() { if (!started) return; val at = IntArray(2); getLocationOnScreen(at); android.util.Log.d("GlassKeys", "$mode ${t.x + at[0]} ${t.y + at[1]} ${t.w} ${t.h} $bottomPad $width $height") }
 
     fun target() = RectF(t.x, t.y, t.x + t.w, t.y + t.h)
 
